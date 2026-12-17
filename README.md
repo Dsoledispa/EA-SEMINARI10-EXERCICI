@@ -56,6 +56,43 @@ arrancar, el seed no los usa.
 Los scripts `seed` y `migrate-indexes` no van dentro de la imagen (necesitan `tsx`, que es dependencia de
 desarrollo).
 
+## Construir y levantar en local
+
+Sin bajar nada de ghcr.io: las tres imagenes de las apps se construyen en tu maquina con el Dockerfile de
+cada repo. Hacen falta los tres repos clonados al lado de este:
+
+```
+EA-Seminari10-DevOps/            <- este repo
+EA-Seminari10-DevOps-Backend/
+DEVOP/                           <- backoffice Angular
+EA-Seminari10-DevOps-React/
+```
+
+`docker-compose.local.yml` se suma a `docker-compose.yml` y solo cambia de donde sale la imagen de `api`,
+`angular` y `react`: la construye desde `../<repo>` y la etiqueta como `seminario10/<servicio>:local`. Mongo,
+puertos, red, volumen y `.env` son los mismos.
+
+```
+cp env.example .env      # y pon los dos secretos de los JWT
+
+# 1. Construir las tres imagenes
+docker compose -f docker-compose.yml -f docker-compose.local.yml build
+docker images | grep seminario10
+
+# 2. Levantar los cuatro contenedores
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+docker compose ps
+
+# 3. Datos de ejemplo (la base es la del MONGO_DB del .env; con env.example, seminari7)
+docker run --rm --network seminario10_seminario-net \
+  -v "$PWD/../EA-Seminari10-DevOps-Backend:/app" -v /app/node_modules -w /app \
+  -e JWT_SECRET=cualquier-cosa-de-32-caracteres -e JWT_REFRESH_SECRET=otra-cosa-de-32-caracteres \
+  node:22-bookworm-slim sh -c 'npm ci && MONGO_URL=mongodb://mongodb:27017/seminari7 npm run seed'
+```
+
+Para pararlo: `docker compose -f docker-compose.yml -f docker-compose.local.yml down` (con `-v` se borran
+tambien los datos). El `docker compose up -d` de siempre sigue usando las imagenes de ghcr.io.
+
 ## Datos y persistencia
 
 Mongo guarda sus datos en el volumen de Docker `mongo-data`, montado en `/data/db`. El volumen sobrevive a
