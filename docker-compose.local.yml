@@ -1,0 +1,20 @@
+# Se suma a docker-compose.yml para usar imagenes construidas en local en vez de las de ghcr.io.
+# Cada servicio se construye con el Dockerfile de su repo, clonado al lado de este:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml build
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#
+# Lo demas (mongodb, puertos, red, volumen y .env) sale de docker-compose.yml sin cambios.
+
+services:
+  api:
+    image: seminario10/api:local
+    build: ../EA-Seminari10-DevOps-Backend
+
+  angular:
+    image: seminario10/angular:local
+    build: ../DEVOP
+
+  react:
+    image: seminario10/react:local
+    build: ../EA-Seminari10-DevOps-React
